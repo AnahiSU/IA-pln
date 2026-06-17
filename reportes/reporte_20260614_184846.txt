@@ -1,0 +1,44 @@
+============================================================
+      REPORTE EXPRESA — ANÁLISIS DE COMUNICACIÓN
+============================================================
+
+Sesión    : Texto manual
+Fecha     : 2026-06-14 18:48:43
+Puntuación: 70/100 — Muy bueno
+
+Muy buen desempeño. Tienes bases sólidas con pequeños aspectos a pulir.
+
+----------------------------------------
+SUBPUNTUACIONES:
+  Fluidez        : 60/100
+  Vocabulario    : 100/100
+  Claridad       : 98/100
+  Coherencia     : 20/100
+  Asertividad    : 65/100
+
+----------------------------------------
+MULETILLAS DETECTADAS:
+  'este': 2 veces
+
+----------------------------------------
+RECOMENDACIONES:
+  🟡 [Coherencia] Tu discurso podría ganar coherencia. Usa conectores como 'sin embargo', 'por lo tanto', 'en consecuencia' para articular mejor las ideas.
+
+----------------------------------------
+EJERCICIOS SUGERIDOS:
+
+  [Intermedio | 10 min/día] Improvisación de 1 Minuto
+  Objetivo: Desarrollar fluidez y coherencia bajo presión de tiempo
+  Prepara 20 tarjetas con temas variados (el mar, la tecnología, el miedo, cocinar, el transporte público...). Saca una al azar y habla exactamente 1 minuto sin parar sobre ese tema. Grábate con EXPRESA. El desafío de no parar fuerza al cerebro a construir ideas sobre la marcha y reduce el miedo al silencio. Aumenta gradualmente a 2 y 3 minutos.
+
+  [Avanzado | 15 min/día] Debate con el Espejo
+  Objetivo: Integrar lenguaje verbal y no verbal en la comunicación
+  Frente a un espejo, defiende una postura sobre cualquier tema durante 3 minutos. Observa tu expresión facial, gestos y postura mientras hablas. La comunicación efectiva integra voz y cuerpo. Practicar frente al espejo hace conscientes los gestos automáticos y permite corregirlos. Busca que tu lenguaje corporal refuerce lo que dices, no lo contradiga.
+
+  [Intermedio | 15 min/día] Estructura PIE
+  Objetivo: Organizar el discurso en tiempo real con una estructura clara
+  PIE = Punto → Ilustración → Efecto. Para cualquier idea que quieras comunicar: 1) Enuncia el PUNTO claramente en 1 frase. 2) Da una ILUSTRACIÓN (ejemplo, anécdota, dato). 3) Explica el EFECTO o consecuencia. Practica respondiendo preguntas cotidianas usando esta estructura. Es la base de la comunicación persuasiva efectiva.
+
+  [Básico | 15 min/semana] Grabación Semanal de Progreso
+  Objetivo: Monitorear la evolución a lo largo del tiempo
+  Cada semana, grábate hablando 3 minutos sobre el mismo tema (tu trabajo, un hobby, tu semana). Analiza con EXPRESA y guarda el reporte. Compara los reportes semana a semana para visualizar tu progreso. Ver la reducción de muletillas es el mejor motivador para continuar.

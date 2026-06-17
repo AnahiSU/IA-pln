@@ -1,0 +1,20 @@
+# ============================================================
+# requirements.txt - Dependencias de EXPRESA (GUI)
+# ============================================================
+# Instalar con: pip install -r requirements.txt
+
+# --- Interfaz gráfica (tema moderno sobre Tkinter) ---
+ttkbootstrap>=1.10.0        # Tkinter con temas modernos; Tkinter viene con Python
+
+# --- Audio: grabación y lectura ---
+sounddevice>=0.4.6          # Acceso al micrófono en tiempo real
+soundfile>=0.12.1           # Lectura/escritura de archivos WAV
+
+# --- Transcripción voz → texto (corre 100% local, sin internet) ---
+openai-whisper>=20231117    # Modelo Whisper de OpenAI
+torch>=2.0.0                # PyTorch: motor de Whisper (CPU es suficiente)
+
+# --- Análisis acústico (pitch, energía, ritmo, expresividad) ---
+librosa>=0.10.0             # Análisis de señales de audio
+numpy>=1.24.0               # Cómputo numérico
+scipy>=1.10.0               # Funciones matemáticas (usado por librosa)
