@@ -1,5 +1,6 @@
 import re
 import math
+import numpy as np
 from collections import Counter
 from config import (
     MULETILLA_FRECUENCIA_ALTA, MULETILLA_FRECUENCIA_MEDIA,
@@ -23,7 +24,6 @@ STOPWORDS_ES = {
     "como","aunque","si","porque","pues","sino","mas","ya","aun","ni",
 }
 
-# Palabras que indican complejidad sintáctica (oraciones subordinadas)
 CONECTORES_LOGICOS = {
     "sin embargo", "no obstante", "aunque", "a pesar de", "por lo tanto",
     "en consecuencia", "dado que", "puesto que", "debido a", "ya que",
@@ -31,7 +31,6 @@ CONECTORES_LOGICOS = {
     "mientras que", "siempre que", "a menos que", "salvo que",
 }
 
-# Palabras con carga semántica positiva (análisis de sentimiento simple)
 PALABRAS_POSITIVAS = {
     "bien", "bueno", "buena", "excelente", "genial", "fantástico", "maravilloso",
     "positivo", "éxito", "logro", "avance", "mejora", "beneficio", "oportunidad",
@@ -41,7 +40,6 @@ PALABRAS_POSITIVAS = {
     "útil", "correcto", "adecuado", "apropiado", "conveniente", "favorable",
 }
 
-# Palabras con carga semántica negativa
 PALABRAS_NEGATIVAS = {
     "mal", "malo", "mala", "terrible", "horrible", "pésimo", "negativo",
     "problema", "error", "fallo", "fracaso", "dificultad", "obstáculo",
@@ -51,7 +49,6 @@ PALABRAS_NEGATIVAS = {
     "confuso", "ambiguo", "vago", "impreciso", "incertidumbre", "riesgo",
 }
 
-# Palabras de duda e inseguridad
 PALABRAS_DUDA = {
     "quizás", "quizá", "tal vez", "acaso", "puede que", "puede ser",
     "no sé", "creo que", "me parece", "supongo", "imagino", "asumo",
@@ -59,7 +56,6 @@ PALABRAS_DUDA = {
     "no estoy seguro", "no sé si", "podría ser", "parece que",
 }
 
-# Palabras de asertividad y convicción
 PALABRAS_ASERTIVAS = {
     "definitivamente", "sin duda", "claramente", "es evidente", "es obvio",
     "estoy convencido", "es necesario", "es fundamental", "es esencial",
@@ -68,8 +64,78 @@ PALABRAS_ASERTIVAS = {
 }
 
 
-class Analizador:
+# =========================================================================
+# MOTOR VECTORIAL MATEMÁTICO (Del Informe de la UMSS)
+# =========================================================================
 
+def tokenizar(texto):
+    """Limpia puntuación y separa en palabras."""
+    puntuacion = ",.;:!?¿¡\"'()"
+    texto = texto.lower()
+    for p in puntuacion: 
+        texto = texto.replace(p, "")
+    return texto.split()
+
+def construir_vocabulario(corpus):
+    """Crea el espacio vectorial de dimensión d ordenado."""
+    vocabulario = set()
+    for documento in corpus:
+        tokens = tokenizar(documento)
+        vocabulario.update(tokens)
+    return list(sorted(vocabulario))
+
+def calcular_tf_idf(corpus, vocabulario):
+    """Calcula la Matriz TF-IDF y el vector IDF global."""
+    N = len(corpus)
+    d = len(vocabulario)
+    TF = np.zeros((N, d))
+
+    for i, doc in enumerate(corpus):
+        tokens = tokenizar(doc)
+        total_terminos = len(tokens)
+        if total_terminos == 0: continue
+
+        for token in tokens:
+            if token in vocabulario:
+                j = vocabulario.index(token)
+                TF[i, j] += 1 / total_terminos
+
+    IDF = np.zeros(d)
+    for j, termino in enumerate(vocabulario):
+        doc_count = sum(1 for i in range(N) if TF[i, j] > 0)
+        IDF[j] = math.log(N / (1 + doc_count)) 
+
+    TF_IDF = TF * IDF 
+    return TF_IDF, IDF
+
+def vectorizar_texto(texto, vocabulario, IDF):
+    """Convierte el discurso nuevo usando el IDF global."""
+    d = len(vocabulario)
+    vector_tf = np.zeros(d)
+    tokens = tokenizar(texto)
+    total_terminos = len(tokens)
+
+    if total_terminos == 0: return np.zeros(d)
+
+    for token in tokens:
+        if token in vocabulario:
+            j = vocabulario.index(token)
+            vector_tf[j] += 1 / total_terminos
+
+    return vector_tf * IDF
+
+def similitud_coseno(vecA, vecB):
+    """Mide el ángulo geométrico entre los vectores."""
+    producto_punto = np.dot(vecA, vecB)
+    normaA = np.linalg.norm(vecA)
+    normaB = np.linalg.norm(vecB)
+
+    if normaA == 0 or normaB == 0: return 0.0
+    return producto_punto / (normaA * normaB)
+
+# =========================================================================
+
+class Analizador:
     def analizar(self, texto: str, duracion_segundos: float,
                  segmentos: list = None) -> dict:
         if not texto or len(texto.strip()) < 5:
@@ -104,16 +170,16 @@ class Analizador:
         return resultados
 
     def _normalizar(self, texto: str) -> str:
-            texto = texto.lower()
-            texto = re.sub(r'\be{2,}h*\b|\beh+\b', 'eh', texto)
-            texto = re.sub(r'\ba{2,}h*\b|\bah+\b', 'ah', texto)
-            texto = re.sub(r'\bu+m+\b', 'um', texto)
-            texto = re.sub(r'\be+m+\b', 'em', texto)
-            texto = re.sub(r'\bm{2,}\b', 'mm', texto)
-            texto = re.sub(r'[^\w\s¿?¡!áéíóúüñ\-]', ' ', texto)
-            texto = re.sub(r'\s+', ' ', texto).strip()
-            
-            return texto
+        texto = texto.lower()
+        texto = re.sub(r'\be{2,}h*\b|\beh+\b', 'eh', texto)
+        texto = re.sub(r'\ba{2,}h*\b|\bah+\b', 'ah', texto)
+        texto = re.sub(r'\bu+m+\b', 'um', texto)
+        texto = re.sub(r'\be+m+\b', 'em', texto)
+        texto = re.sub(r'\bm{2,}\b', 'mm', texto)
+        texto = re.sub(r'[^\w\s¿?¡!áéíóúüñ\-]', ' ', texto)
+        texto = re.sub(r'\s+', ' ', texto).strip()
+        
+        return texto
 
     def _tokenizar(self, texto: str) -> list:
         return [p for p in texto.split() if len(p) > 1]
@@ -147,23 +213,54 @@ class Analizador:
         }
 
     def _analizar_muletillas(self, texto: str, palabras: list) -> dict:
+        # ─────────────────────────────────────────────────────────
+        # 1. PARTE MATEMÁTICA ESTRICTA (Conectada a muletillas.py)
+        # ─────────────────────────────────────────────────────────
+        # Construimos el corpus base agrupando las frases de cada categoría
+        base_datos_muletillas = []
+        nombres_patrones = []
+        
+        for nombre_cat, conjunto in CATEGORIAS_MULETILLAS.items():
+            documento_cat = " ".join(conjunto)
+            base_datos_muletillas.append(documento_cat)
+            nombres_patrones.append(nombre_cat)
+        
+        # Flujo matemático del reporte
+        vocabulario = construir_vocabulario(base_datos_muletillas)
+        matriz_base_tfidf, vector_idf = calcular_tf_idf(base_datos_muletillas, vocabulario)
+        vector_discurso = vectorizar_texto(texto, vocabulario, vector_idf)
+        
+        similitudes = []
+        for vec_base in matriz_base_tfidf:
+            sim = similitud_coseno(vector_discurso, vec_base)
+            similitudes.append(sim)
+            
+        idx_max = np.argmax(similitudes) if similitudes else 0
+        max_sim = similitudes[idx_max] if similitudes else 0.0
+        
+        patron_detectado = nombres_patrones[idx_max]
+        
+        # Umbral definido en el documento (0.3 ajustado para corpus más amplios)
+        umbral_similitud = 0.15  # Reducido porque el corpus por categorías diluye el vector
+        if max_sim > umbral_similitud:
+            diagnostico_vectorial = "Alta densidad de muletillas (Vectores alineados)"
+        else:
+            diagnostico_vectorial = "Discurso limpio (Vectores ortogonales)"
 
+        # ─────────────────────────────────────────────────────────
+        # 2. PARTE ESTADÍSTICA (Para no romper tu Interfaz actual)
+        # ─────────────────────────────────────────────────────────
         conteo = Counter()
         MULETILLAS_CONTEXTUALES = {"bueno", "pues", "este", "como", "claro", "total", "mira", "viste"}
 
         for muletilla in TODAS_LAS_MULETILLAS:
             m_lower = muletilla.lower()
-            
             if m_lower in MULETILLAS_CONTEXTUALES:
-                # Regla 1: Al principio del texto o después de un signo de puntuación fuerte
                 patron_inicio = r'(?:^|[.!?¿¡]\s*)\b' + re.escape(m_lower) + r'\b'
-                # Regla 2: Seguido de una coma o precedido por una coma (ej: ", pues ")
                 patron_pausa = r'\b' + re.escape(m_lower) + r'\b(?=\s*,)|(?:,\s*)\b' + re.escape(m_lower) + r'\b'
-                
                 n = len(re.findall(patron_inicio, texto, flags=re.IGNORECASE)) + \
                     len(re.findall(patron_pausa, texto, flags=re.IGNORECASE))
             else:
-                # Para el resto (eh, umm, o sea, literalmente), la regla estricta normal
                 if ' ' in m_lower:
                     n = len(re.findall(re.escape(m_lower), texto, flags=re.IGNORECASE))
                 else:
@@ -172,16 +269,13 @@ class Analizador:
             if n > 0:
                 conteo[muletilla] = n
 
-        # Clasificar por severidad
         criticas  = {m: c for m, c in conteo.items() if c >= MULETILLA_FRECUENCIA_ALTA}
-        moderadas = {m: c for m, c in conteo.items()
-                     if MULETILLA_FRECUENCIA_MEDIA <= c < MULETILLA_FRECUENCIA_ALTA}
+        moderadas = {m: c for m, c in conteo.items() if MULETILLA_FRECUENCIA_MEDIA <= c < MULETILLA_FRECUENCIA_ALTA}
         leves     = {m: c for m, c in conteo.items() if c < MULETILLA_FRECUENCIA_MEDIA}
 
         total = sum(conteo.values())
         ratio = total / max(len(palabras), 1)
 
-        # Agrupar por categoría con descripción educativa
         por_categoria = {}
         for cat_nombre, cat_set in CATEGORIAS_MULETILLAS.items():
             encontradas = {m: c for m, c in conteo.items() if m in cat_set}
@@ -192,11 +286,7 @@ class Analizador:
                     "total_cat": sum(encontradas.values()),
                 }
 
-        # Calcular impacto: cada X palabras aparece una muletilla
-        if total > 0:
-            impacto = f"1 muletilla cada {round(len(palabras)/total, 1)} palabras"
-        else:
-            impacto = "Sin muletillas detectadas"
+        impacto = f"1 muletilla cada {round(len(palabras)/total, 1)} palabras" if total > 0 else "Sin muletillas detectadas"
 
         return {
             "total":         total,
@@ -209,6 +299,11 @@ class Analizador:
             "top5":          dict(conteo.most_common(5)),
             "impacto":       impacto,
             "todas":         dict(conteo.most_common()),
+            
+            # --- DATOS MATEMÁTICOS (Con base de datos real) ---
+            "similitud_maxima": round(max_sim, 4),
+            "patron_cercano": patron_detectado,
+            "diagnostico_mat": diagnostico_vectorial
         }
 
     def _analizar_repeticiones(self, palabras: list) -> dict:
@@ -216,11 +311,9 @@ class Analizador:
         conteo    = Counter(contenido)
         total     = len(contenido)
 
-        # Umbral adaptativo: el 5% del total de palabras de contenido
         umbral = max(3, total * 0.05)
         en_exceso = {p: c for p, c in conteo.items() if c >= umbral}
 
-        # Repeticiones próximas (misma palabra en ventana corta)
         proximas = []
         ventana  = PALABRA_REPETIDA_VENTANA
         for i, palabra in enumerate(palabras):
@@ -235,7 +328,6 @@ class Analizador:
                     "distancia_palabras": dist,
                 })
 
-        # Índice de redundancia: proporción de palabras que son repeticiones en exceso
         total_repetidas = sum(c - 1 for c in en_exceso.values())
         indice_redundancia = total_repetidas / max(total, 1)
 
@@ -255,14 +347,9 @@ class Analizador:
         if total == 0:
             return {"ttr": 0, "nivel": "Sin datos", "total": 0, "unicos": 0}
 
-        # TTR estándar
         ttr = unicos / total
-
-        # MATTR (Moving Average TTR): más robusto para textos largos
-        # Usa ventanas de 50 palabras y promedia los TTR locales
         mattr = self._calcular_mattr(contenido, ventana=50)
 
-        # Riqueza de hapax legomena (palabras que aparecen solo una vez)
         conteo  = Counter(contenido)
         hapax   = sum(1 for c in conteo.values() if c == 1)
         ratio_h = hapax / max(total, 1)
@@ -332,10 +419,7 @@ class Analizador:
         if not palabras:
             return {}
 
-        # Longitud promedio de palabras (> 8 = lenguaje complejo)
         long_prom = sum(len(p) for p in palabras) / len(palabras)
-
-        # Oraciones (separadas por . ! ?)
         oraciones = [o.strip() for o in re.split(r'[.!?]+', texto) if o.strip()]
         ppo = sum(len(o.split()) for o in oraciones) / max(len(oraciones), 1)
 
@@ -348,8 +432,6 @@ class Analizador:
         else:
             nivel_or = "Largas"
 
-        # Índice de legibilidad Fernández-Huerta (adaptado a español)
-        # ILF = 206.84 - 0.60 * (sílabas/palabras * 100) - 1.02 * (oraciones)
         silabas_prom = self._estimar_silabas_prom(palabras)
         ilf = max(0, min(100,
             206.84 - 0.60 * (silabas_prom * 100) - 1.02 * ppo
@@ -366,7 +448,6 @@ class Analizador:
         else:
             nivel_ilf = "Muy difícil"
 
-        # Detectar dobles negaciones (reducen claridad)
         dobles_neg = len(re.findall(r'\bno\b.{1,30}\bno\b', texto))
 
         return {
@@ -381,7 +462,6 @@ class Analizador:
         }
 
     def _estimar_silabas_prom(self, palabras: list) -> float:
-        """Estima el promedio de sílabas por palabra contando vocales."""
         def contar_silabas(palabra):
             vocales = "aeiouáéíóúü"
             count = 0
@@ -399,11 +479,6 @@ class Analizador:
         return total_sil / len(palabras)
 
     def _analizar_coherencia(self, texto: str, palabras: list) -> dict:
-        """
-        Evalúa la coherencia temática mediante la distribución de
-        conectores lógicos y la densidad léxica temática.
-        """
-        # Contar conectores lógicos usados (indican estructura)
         conectores_usados = {}
         for conector in CONECTORES_LOGICOS:
             n = len(re.findall(re.escape(conector.lower()), texto))
@@ -411,7 +486,6 @@ class Analizador:
                 conectores_usados[conector] = n
 
         total_conectores = sum(conectores_usados.values())
-        # Ratio: conectores por cada 100 palabras
         ratio_conectores = (total_conectores / max(len(palabras), 1)) * 100
 
         if ratio_conectores >= 3:
@@ -421,7 +495,6 @@ class Analizador:
         else:
             nivel_coh = "Baja — añadir conectores mejoraría la coherencia"
 
-        # Detectar si hay progresión temática (palabras clave al inicio vs final)
         mitad = len(palabras) // 2
         primeras = set(p for p in palabras[:mitad] if p not in STOPWORDS_ES)
         segundas = set(p for p in palabras[mitad:] if p not in STOPWORDS_ES)
@@ -444,10 +517,6 @@ class Analizador:
         }
 
     def _analizar_sentimiento(self, palabras: list) -> dict:
-        """
-        Análisis de sentimiento básico basado en léxico.
-        Detecta el tono general del discurso.
-        """
         positivas = [p for p in palabras if p in PALABRAS_POSITIVAS]
         negativas = [p for p in palabras if p in PALABRAS_NEGATIVAS]
         dudas     = [p for p in palabras if p in PALABRAS_DUDA]
@@ -460,7 +529,6 @@ class Analizador:
         ratio_pos = n_pos / max(len(palabras), 1)
         ratio_neg = n_neg / max(len(palabras), 1)
 
-        # Polaridad: -1 a +1
         polaridad = (n_pos - n_neg) / total
 
         if polaridad > 0.3:
@@ -483,10 +551,6 @@ class Analizador:
         }
 
     def _analizar_asertividad(self, palabras: list) -> dict:
-        """
-        Mide qué tan asertivo y seguro es el discurso.
-        Un discurso asertivo usa lenguaje directo y seguro.
-        """
         texto_unido = " ".join(palabras)
 
         asertivas = [p for p in palabras if p in PALABRAS_ASERTIVAS]
@@ -496,7 +560,6 @@ class Analizador:
         n_duda  = len(duda_list)
         ratio   = (n_asert - n_duda * 0.5) / max(len(palabras), 1)
 
-        # Detectar frases que diluyen el mensaje
         diluidores = [
             "creo que", "me parece", "supongo que", "no estoy seguro",
             "podría ser", "quizás", "tal vez", "no sé si",
@@ -521,14 +584,9 @@ class Analizador:
         }
 
     def _analizar_complejidad(self, texto: str, palabras: list) -> dict:
-        """
-        Evalúa la complejidad del lenguaje desde múltiples ángulos.
-        """
-        # Palabras largas (> 10 caracteres = vocabulario avanzado)
         largas = [p for p in palabras if len(p) > 10]
         ratio_largas = len(largas) / max(len(palabras), 1)
 
-        # Oraciones compuestas (con conectores subordinantes)
         oraciones = [o.strip() for o in re.split(r'[.!?]+', texto) if o.strip()]
         oraciones_compuestas = sum(
             1 for o in oraciones
@@ -553,47 +611,38 @@ class Analizador:
         }
 
     def _subpuntuaciones(self, r: dict) -> dict:
-        """Calcula una subpuntuación de 0-100 para cada dimensión."""
         subs = {}
-
-        # --- Fluidez (muletillas + velocidad) ---
         ratio_mul = r["muletillas"].get("ratio", 0)
         pen_mul   = min(40, ratio_mul * 300)
         cat_vel   = r["estadisticas"].get("categoria_velocidad", "")
         pen_vel   = 0 if "Normal" in cat_vel else (15 if "Rápido" in cat_vel or cat_vel == "Lento" else 25)
         subs["fluidez"] = max(0, round(100 - pen_mul - pen_vel))
 
-        # --- Vocabulario (diversidad + repeticiones) ---
         ttr    = r["diversidad"].get("ttr", 0.5)
         red    = r["repeticiones"].get("indice_redundancia", 0)
         subs["vocabulario"] = max(0, round(min(100, ttr * 140 - red * 60)))
 
-        # --- Claridad ---
         ilf    = r["claridad"].get("indice_legibilidad", 50)
         dob_n  = r["claridad"].get("dobles_negaciones", 0)
         subs["claridad"] = max(0, round(min(100, ilf - dob_n * 10)))
 
-        # --- Coherencia ---
         ratio_c = r["coherencia"].get("ratio_conectores", 0)
         solap   = r["coherencia"].get("solapamiento_temas", 0.5)
         subs["coherencia"] = max(0, round(min(100, ratio_c * 20 + solap * 60 + 20)))
 
-        # --- Asertividad ---
         niv_a = r["asertividad"].get("nivel_asertividad", "Media")
         subs["asertividad"] = {"Alta": 90, "Media": 65, "Baja": 35}.get(niv_a, 65)
 
-        # --- Pausas (si hay datos) ---
         if r.get("pausas"):
             largas = r["pausas"].get("largas", 0)
             total_p = r["pausas"].get("total", 1)
             subs["pausas"] = max(0, round(100 - (largas / max(total_p, 1)) * 60))
         else:
-            subs["pausas"] = None  # No disponible sin audio
+            subs["pausas"] = None  
 
         return subs
 
     def _puntuacion_global(self, subs: dict) -> int:
-        """Promedio ponderado de las subpuntuaciones."""
         pesos = {
             "fluidez":     0.30,
             "vocabulario": 0.20,
@@ -609,6 +658,4 @@ class Analizador:
         return max(0, min(100, round(total)))
     
 def texto_a_oraciones_count(palabras: list) -> int:
-    """Estima el número de oraciones basándose en el total de palabras."""
-    # Promedio de 15 palabras por oración en español hablado
     return max(1, len(palabras) // 15)

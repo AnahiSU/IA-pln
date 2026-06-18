@@ -269,13 +269,13 @@ class ExpresaMinimal:
 
         salida.extend([
             "",
-            "--- ESTADISTICAS PRINCIPALES ---",
-            f" * Palabras totales : {stats.get('total_palabras', 0)}",
-            f" * Duracion audio   : {int(stats.get('duracion_seg', 0))} segundos",
-            f" * Velocidad        : {stats.get('palabras_por_min', 0)} palabras/min ({stats.get('categoria_velocidad', 'N/A')})",
+            "--- ANÁLISIS VECTORIAL Y MULETILLAS (TF-IDF) ---",
+            f" * Diagnóstico Matemático: {muls.get('diagnostico_mat', 'N/A')}",
+            f" * Similitud Coseno      : {muls.get('similitud_maxima', 0)}",
+            f" * Patrón más cercano    : '{muls.get('patron_cercano', '')}'",
             "",
-            "--- MULETILLAS Y REPETICIONES ---",
-            f" * Total detectadas : {muls.get('total', 0)} ({muls.get('porcentaje', 0):.1f}% del discurso)",
+            "--- ESTADÍSTICAS LÉXICAS ---",
+            f" * Total detectadas      : {muls.get('total', 0)} ({muls.get('porcentaje', 0):.1f}% del discurso)",
         ])
 
         if muls.get("todas"):
