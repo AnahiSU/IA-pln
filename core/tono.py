@@ -13,6 +13,7 @@ class AnalizadorTono:
     """Extrae características acústicas: pitch, energía, expresividad, ritmo."""
 
     def analizar(self, ruta_audio: str) -> dict:
+        """Carga el audio y ejecuta todos los sub-análisis acústicos."""
         if not LIBROSA_OK:
             return {"disponible": False, "msg": "librosa no instalado"}
         try:
@@ -30,6 +31,7 @@ class AnalizadorTono:
             return {"disponible": False, "msg": str(e)}
 
     def _pitch(self, audio, sr):
+        """Estima el tono fundamental (f0) y lo clasifica como grave, media o aguda."""
         f0, voiced, _ = librosa.pyin(audio, fmin=PITCH_MIN_HZ, fmax=PITCH_MAX_HZ, sr=sr)
         f0v = f0[voiced & ~np.isnan(f0)]
         if len(f0v) == 0:
@@ -49,6 +51,7 @@ class AnalizadorTono:
         }
 
     def _energia(self, audio, sr):
+        """Mide el volumen (RMS en dB) y su consistencia a lo largo del audio."""
         rms = librosa.feature.rms(y=audio)[0]
         rms_db = librosa.amplitude_to_db(rms, ref=np.max)
         std = float(np.std(rms_db))
@@ -62,6 +65,7 @@ class AnalizadorTono:
                 "variacion_db": round(std, 1), "descripcion": desc}
 
     def _expresividad(self, audio, sr):
+        """Mide la variación del centroide espectral como indicador de expresividad tonal."""
         centroid = librosa.feature.spectral_centroid(y=audio, sr=sr)[0]
         std = float(np.std(centroid))
         if std < 500:
@@ -73,6 +77,7 @@ class AnalizadorTono:
         return {"variacion": round(std, 1), "nivel": nivel}
 
     def _ritmo(self, audio, sr):
+        """Detecta onsets para evaluar la regularidad del ritmo del habla."""
         onsets = librosa.onset.onset_detect(y=audio, sr=sr, units='time')
         if len(onsets) < 2:
             return {"msg": "Audio muy corto"}
@@ -89,6 +94,7 @@ class AnalizadorTono:
                 "tipo": tipo}
 
     def _perfil(self, r):
+        """Resume fortalezas y aspectos a mejorar a partir de los demás sub-análisis."""
         fortalezas, mejoras = [], []
         expr = r.get("expresividad", {}).get("nivel", "")
         if "Alta" in expr or "Media" in expr:
@@ -107,5 +113,4 @@ class AnalizadorTono:
             fortalezas.append("Ritmo natural y fluido")
         elif "Irregular" in ritmo:
             mejoras.append("Practicar fluidez rítmica")
-
         return {"fortalezas": fortalezas, "mejoras": mejoras}

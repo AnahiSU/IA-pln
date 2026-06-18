@@ -1,0 +1,49 @@
+# ─── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ─── Entorno virtual ──────────────────────────────────────
+.venv/
+venv/
+env/
+ENV/
+
+# ─── Audio temporal ───────────────────────────────────────
+temp_audio.wav
+grabaciones/
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.flac
+
+# ─── Reportes generados ───────────────────────────────────
+reportes/
+
+# ─── Modelos Whisper (se descargan automáticamente) ───────
+~/.cache/whisper/
+*.pt
+
+# ─── IDEs ─────────────────────────────────────────────────
+.idea/
+.vscode/
+*.iml
+
+# ─── macOS ────────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ─── Windows ──────────────────────────────────────────────
+Thumbs.db
+desktop.ini
+ffmpeg/
+
+# ─── Logs y temporales ────────────────────────────────────
+*.log
+*.tmp
+*.bak
+coverage/

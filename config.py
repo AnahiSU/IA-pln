@@ -1,6 +1,4 @@
-# ============================================================
-# config.py - Configuración global de EXPRESA
-# ============================================================
+#Configuracion de parametros de la aplicacion de EXPRESSA
 
 # --- Audio ---
 SAMPLE_RATE  = 16000
