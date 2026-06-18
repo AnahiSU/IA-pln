@@ -190,12 +190,16 @@ class ExpresaMinimal:
         if not self.ruta_audio:
             messagebox.showwarning("Atencion", "Selecciona o graba un audio primero.")
             return
+        print(f"[DEBUG] Ruta: {self.ruta_audio}")
         try:
             import soundfile as sf
             duracion = sf.info(self.ruta_audio).duration
-        except:
+            print(f"[DEBUG] Duracion: {duracion}")
+        except Exception as e:
+            print(f"[DEBUG] Error soundfile: {e}")
             duracion = 60
         self._procesar_analisis(lambda: self._flujo_audio(duracion))
+
 
     def _analizar_texto(self):
         texto = self.txt_entrada.get("1.0", "end").strip()
