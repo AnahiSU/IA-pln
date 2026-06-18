@@ -7,6 +7,7 @@ HESITACIONES = {
     "uh", "uhh",
     "er", "err",
     "am", "amm",
+    "em", "emm", "emmm",
     "este",        # Muy común en México y Cono Sur
     "esto",
     "eeeh", "aaah", "uuuh",
@@ -14,10 +15,6 @@ HESITACIONES = {
     "bue...", "ento...",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 2: CONECTORES VACÍOS
-# Palabras que conectan ideas pero sin aportar contenido real.
-# ----------------------------------------------------------------
 CONECTORES_VACIOS = {
     "o sea",
     "o sea que",
@@ -37,10 +34,6 @@ CONECTORES_VACIOS = {
     "o sea de alguna manera",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 3: MARCADORES DE INICIO DE TURNO
-# Palabras con las que empezamos a hablar sin necesidad real.
-# ----------------------------------------------------------------
 INICIO_TURNO = {
     "bueno",
     "bueno pues",
@@ -83,10 +76,6 @@ INICIO_TURNO = {
     "de verdad que",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 4: BÚSQUEDA DE CONFIRMACIÓN
-# El hablante busca validación del oyente constantemente.
-# ----------------------------------------------------------------
 CONFIRMACION = {
     "¿no?",
     "¿no es así?",
@@ -112,10 +101,6 @@ CONFIRMACION = {
     "¿comprendes?",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 5: ADVERBIOS INTENSIFICADORES VACÍOS
-# Añaden intensidad pero pierden significado por uso excesivo.
-# ----------------------------------------------------------------
 INTENSIFICADORES = {
     "básicamente",
     "literalmente",
@@ -146,10 +131,6 @@ INTENSIFICADORES = {
     "increíblemente",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 6: APROXIMADORES Y VAGUEADORES
-# Hacen el lenguaje impreciso y poco comprometido.
-# ----------------------------------------------------------------
 APROXIMADORES = {
     "como",
     "como que",
@@ -188,10 +169,6 @@ APROXIMADORES = {
     "no sé cómo explicarlo",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 7: MARCADORES DISCURSIVOS REDUNDANTES
-# Se usan en exceso perdiendo su función original.
-# ----------------------------------------------------------------
 MARCADORES_REDUNDANTES = {
     "al final",
     "al final del día",
@@ -233,10 +210,6 @@ MARCADORES_REDUNDANTES = {
     "en consecuencia",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 8: MULETILLAS LATINOAMERICANAS REGIONALES
-# Varían por país pero muy frecuentes en sus regiones.
-# ----------------------------------------------------------------
 REGIONALISMOS = {
     # México
     "güey", "wey", "cuate", "órale", "ándale",
@@ -272,10 +245,6 @@ REGIONALISMOS = {
     "oe", "huevón",  # varios países
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 9: FRASES CLICHÉ Y LUGARES COMUNES
-# Expresiones gastadas que no aportan originalidad.
-# ----------------------------------------------------------------
 CLICHES = {
     "al día de hoy",
     "a día de hoy",
@@ -323,10 +292,6 @@ CLICHES = {
     "naturalmente",
 }
 
-# ----------------------------------------------------------------
-# CATEGORÍA 10: REPETIDORES Y CONTINUADORES
-# Se usan para mantener el turno de habla sin contenido nuevo.
-# ----------------------------------------------------------------
 REPETIDORES = {
     "y ya",
     "y nada",
@@ -352,9 +317,6 @@ REPETIDORES = {
     "no, nada",
 }
 
-# ----------------------------------------------------------------
-# UNIÓN DE TODOS LOS CONJUNTOS
-# ----------------------------------------------------------------
 TODAS_LAS_MULETILLAS = (
     HESITACIONES |
     CONECTORES_VACIOS |
