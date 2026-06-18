@@ -113,10 +113,14 @@ class Transcriptor:
         if self.modelo is None:
             self.cargar_modelo()
 
+        # Prompt que fuerza a Whisper a mantener las muletillas y hesitaciones
+        prompt_muletillas = "Hola, eh, um, ah, este, o sea, bueno, mhm. Sí, ehhh, mm."
+
         resultado = self.modelo.transcribe(
             ruta_audio,
             language='es',
-            verbose=False
+            verbose=False,
+            initial_prompt=prompt_muletillas # <-- Parámetro agregado
         )
 
         segmentos = []
