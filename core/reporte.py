@@ -8,10 +8,10 @@ from data.ejercicios import BANCO_EJERCICIOS, RECOMENDACIONES_POR_PROBLEMA
 class GeneradorReporte:
 
     def generar(self, nlp: dict, tono: dict, nombre: str = None) -> dict:
-        ts    = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        punt  = nlp.get("puntuacion", 0)
-        subs  = nlp.get("subpuntuaciones", {})
-
+        """Construye el diccionario completo del reporte a partir del análisis NLP y de tono."""
+        ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        punt = nlp.get("puntuacion", 0)
+        subs = nlp.get("subpuntuaciones", {})
         reporte = {
             "sesion":          nombre or f"Sesion {ts}",
             "timestamp":       ts,
@@ -37,6 +37,7 @@ class GeneradorReporte:
         return reporte
 
     def _nivel(self, p):
+        """Convierte la puntuación numérica en una etiqueta de nivel."""
         if p >= 85: return "Excelente"
         if p >= 70: return "Muy bueno"
         if p >= 55: return "Bueno"
@@ -44,6 +45,7 @@ class GeneradorReporte:
         return "Requiere practica"
 
     def _mensaje(self, p):
+        """Genera el mensaje general según el rango de puntuación."""
         if p >= 85:
             return "Comunicacion excelente. Tus habilidades estan muy bien desarrolladas."
         if p >= 70:
@@ -55,11 +57,10 @@ class GeneradorReporte:
         return "Con practica constante y los ejercicios correctos, tu comunicacion mejorara significativamente."
 
     def _recomendaciones(self, nlp: dict, tono: dict) -> list:
+        """Genera recomendaciones priorizadas a partir de las métricas del análisis."""
         recs = []
-
         muls = nlp.get("muletillas", {})
         subs = nlp.get("subpuntuaciones", {})
-
         # Muletillas criticas
         if muls.get("criticas"):
             top = list(muls["criticas"].keys())[:3]
@@ -159,11 +160,12 @@ class GeneradorReporte:
         return recs
 
     def _ejercicios(self, nlp: dict, tono: dict) -> list:
+        """Selecciona ejercicios del banco según los problemas detectados en el análisis."""
         claves_ejercicios = []
         muls = nlp.get("muletillas", {})
         subs = nlp.get("subpuntuaciones", {})
-        cat  = nlp.get("estadisticas", {}).get("categoria_velocidad", "")
-        ttr  = nlp.get("diversidad", {}).get("ttr", 0.5)
+        cat = nlp.get("estadisticas", {}).get("categoria_velocidad", "")
+        ttr = nlp.get("diversidad", {}).get("ttr", 0.5)
 
         if muls.get("criticas"):
             claves_ejercicios += RECOMENDACIONES_POR_PROBLEMA["muletillas_alta"]
@@ -202,10 +204,11 @@ class GeneradorReporte:
         return [BANCO_EJERCICIOS[c] for c in unicas[:5]]
 
     def _resumen_ejecutivo(self, nlp: dict, tono: dict, punt: int) -> dict:
+        """Construye un resumen compacto de las métricas clave del reporte."""
         subs = nlp.get("subpuntuaciones", {})
         muls = nlp.get("muletillas", {})
-        ttr  = nlp.get("diversidad", {}).get("ttr", 0)
-        cat  = nlp.get("estadisticas", {}).get("categoria_velocidad", "-")
+        ttr = nlp.get("diversidad", {}).get("ttr", 0)
+        cat = nlp.get("estadisticas", {}).get("categoria_velocidad", "-")
 
         return {
             "puntuacion":   punt,
@@ -222,6 +225,7 @@ class GeneradorReporte:
         }
 
     def guardar(self, reporte: dict, formato: str = "txt") -> str:
+        """Guarda el reporte en disco; si formato es 'txt', también guarda una copia .json con el mismo timestamp para que el Historial siempre tenga datos."""
         os.makedirs(CARPETA_REPORTES, exist_ok=True)
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
 
@@ -229,38 +233,48 @@ class GeneradorReporte:
             ruta = os.path.join(CARPETA_REPORTES, f"reporte_{ts}.json")
             with open(ruta, "w", encoding="utf-8") as f:
                 json.dump(reporte, f, ensure_ascii=False, indent=2)
-        else:
-            ruta = os.path.join(CARPETA_REPORTES, f"reporte_{ts}.txt")
-            with open(ruta, "w", encoding="utf-8") as f:
-                f.write("=" * 60 + "\n")
-                f.write("      REPORTE EXPRESA - ANALISIS DE COMUNICACION\n")
-                f.write("=" * 60 + "\n\n")
-                f.write(f"Sesion    : {reporte.get('sesion', '')}\n")
-                f.write(f"Fecha     : {reporte.get('timestamp', '')}\n")
-                f.write(f"Puntuacion: {reporte.get('puntuacion', 0)}/100 - {reporte.get('nivel', '')}\n")
-                f.write(f"\n{reporte.get('mensaje_general', '')}\n")
-                f.write("\n" + "-" * 40 + "\n")
-                f.write("SUBPUNTUACIONES:\n")
-                for k, v in reporte.get("subpuntuaciones", {}).items():
-                    if v is not None:
-                        f.write(f"  {k.capitalize():15}: {v}/100\n")
-                f.write("\n" + "-" * 40 + "\n")
-                f.write("MULETILLAS DETECTADAS:\n")
-                muls = reporte.get("muletillas", {})
-                if muls.get("todas"):
-                    for m, c in list(muls["todas"].items())[:10]:
-                        f.write(f"  '{m}': {c} veces\n")
-                else:
-                    f.write("  Ninguna significativa\n")
-                f.write("\n" + "-" * 40 + "\n")
-                f.write("RECOMENDACIONES:\n")
-                for r in reporte.get("recomendaciones", []):
-                    f.write(f"  [{r.get('categoria','')}] {r.get('texto','')}\n\n")
-                f.write("-" * 40 + "\n")
-                f.write("EJERCICIOS SUGERIDOS:\n")
-                for e in reporte.get("ejercicios", []):
-                    f.write(f"\n  [{e.get('nivel','')} | {e.get('duracion','')}] {e.get('nombre','')}\n")
-                    f.write(f"  Objetivo: {e.get('objetivo','')}\n")
-                    f.write(f"  {e.get('descripcion','')}\n")
+            return ruta
+
+        # formato == "txt": comportamiento original + copia JSON para el historial
+        ruta = os.path.join(CARPETA_REPORTES, f"reporte_{ts}.txt")
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write("=" * 60 + "\n")
+            f.write("      REPORTE EXPRESA - ANALISIS DE COMUNICACION\n")
+            f.write("=" * 60 + "\n\n")
+            f.write(f"Sesion    : {reporte.get('sesion', '')}\n")
+            f.write(f"Fecha     : {reporte.get('timestamp', '')}\n")
+            f.write(f"Puntuacion: {reporte.get('puntuacion', 0)}/100 - {reporte.get('nivel', '')}\n")
+            f.write(f"\n{reporte.get('mensaje_general', '')}\n")
+            f.write("\n" + "-" * 40 + "\n")
+            f.write("SUBPUNTUACIONES:\n")
+            for k, v in reporte.get("subpuntuaciones", {}).items():
+                if v is not None:
+                    f.write(f"  {k.capitalize():15}: {v}/100\n")
+            f.write("\n" + "-" * 40 + "\n")
+            f.write("MULETILLAS DETECTADAS:\n")
+            muls = reporte.get("muletillas", {})
+            if muls.get("todas"):
+                for m, c in list(muls["todas"].items())[:10]:
+                    f.write(f"  '{m}': {c} veces\n")
+            else:
+                f.write("  Ninguna significativa\n")
+            f.write("\n" + "-" * 40 + "\n")
+            f.write("RECOMENDACIONES:\n")
+            for r in reporte.get("recomendaciones", []):
+                f.write(f"  [{r.get('categoria','')}] {r.get('texto','')}\n\n")
+            f.write("-" * 40 + "\n")
+            f.write("EJERCICIOS SUGERIDOS:\n")
+            for e in reporte.get("ejercicios", []):
+                f.write(f"\n  [{e.get('nivel','')} | {e.get('duracion','')}] {e.get('nombre','')}\n")
+                f.write(f"  Objetivo: {e.get('objetivo','')}\n")
+                f.write(f"  {e.get('descripcion','')}\n")
+
+        # Copia automática en JSON con el mismo timestamp, para el historial
+        ruta_json = os.path.join(CARPETA_REPORTES, f"reporte_{ts}.json")
+        try:
+            with open(ruta_json, "w", encoding="utf-8") as f:
+                json.dump(reporte, f, ensure_ascii=False, indent=2)
+        except OSError:
+            pass  # si falla la copia JSON, el .txt ya quedó guardado igual
 
         return ruta

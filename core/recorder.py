@@ -42,10 +42,14 @@ class Grabador:
 
         audio_completo = np.concatenate(self.frames, axis=0)
         self.duracion_real = len(audio_completo) / SAMPLE_RATE
+        import os
+        print("Archivo guardado en:", os.path.abspath(AUDIO_TEMP))
+        print("Tamaño del archivo:", os.path.getsize(AUDIO_TEMP), "bytes")
         sf.write(AUDIO_TEMP, audio_completo, SAMPLE_RATE)
         return AUDIO_TEMP
 
     def get_duracion(self):
+        """Devuelve la duración en segundos de la última grabación."""
         return self.duracion_real
 
     def verificar_microfono(self):

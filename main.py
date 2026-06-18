@@ -1,8 +1,3 @@
-#!/usr/bin/env python3
-# ============================================================
-# main.py - Punto de entrada de EXPRESA
-# ============================================================
-
 import sys
 import os
 
@@ -12,7 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 def verificar_dependencias():
     faltantes = []
     for mod, pkg in [
-        ("ttkbootstrap", "ttkbootstrap"),
+        #("ttkbootstrap", "ttkbootstrap"),
         ("whisper",      "openai-whisper"),
         ("sounddevice",  "sounddevice"),
         ("soundfile",    "soundfile"),
@@ -31,6 +26,6 @@ def verificar_dependencias():
 
 if __name__ == "__main__":
     verificar_dependencias()
-    from ui.app import ExpresaMinimal    # CAMBIADO: ExpresaMinimal -> ExpresaModern
-    app = ExpresaMinimal()               # CAMBIADO: ExpresaMinimal -> ExpresaModern
+    from ui.app import ExpresaMinimal
+    app = ExpresaMinimal()
     app.root.mainloop()

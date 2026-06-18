@@ -1,23 +1,16 @@
 import os
 import sys
+import subprocess
 import whisper
+import soundfile as sf
+import numpy as np
 from config import WHISPER_MODELO
 
 
 def _asegurar_ffmpeg_windows():
-    """
-    En Windows, busca ffmpeg en rutas comunes y lo agrega al PATH
-    automáticamente si no está disponible. También descarga una
-    versión portátil si no se encuentra ninguna.
-    """
     import shutil
-    import subprocess
-
-    # Si ya está en el PATH, no hay nada que hacer
     if shutil.which("ffmpeg"):
         return True
-
-    # Rutas comunes donde suele instalarse ffmpeg en Windows
     rutas_comunes = [
         r"C:\ffmpeg\bin",
         r"C:\Program Files\ffmpeg\bin",
@@ -25,80 +18,58 @@ def _asegurar_ffmpeg_windows():
         os.path.join(os.environ.get("LOCALAPPDATA", ""), "ffmpeg", "bin"),
         os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ffmpeg", "bin"),
     ]
-
     for ruta in rutas_comunes:
         ffmpeg_exe = os.path.join(ruta, "ffmpeg.exe")
         if os.path.exists(ffmpeg_exe):
-            # Agregar al PATH de esta sesión
             os.environ["PATH"] = ruta + os.pathsep + os.environ.get("PATH", "")
             return True
-
-    # No se encontró: intentar descargar versión portátil pequeña
     return _descargar_ffmpeg_portatil()
 
 
 def _descargar_ffmpeg_portatil():
-    """
-    Descarga ffmpeg.exe portátil (versión mínima) directamente
-    desde GitHub releases y lo guarda junto al proyecto.
-    """
     import urllib.request
     import zipfile
-
     destino_dir = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ffmpeg", "bin"
     )
     destino_exe = os.path.join(destino_dir, "ffmpeg.exe")
-
     if os.path.exists(destino_exe):
         os.environ["PATH"] = destino_dir + os.pathsep + os.environ.get("PATH", "")
         return True
-
     os.makedirs(destino_dir, exist_ok=True)
-
-    # URL de ffmpeg estático para Windows (binario pequeño ~70MB)
     url = "https://github.com/BtbN/ffmpeg-builds/releases/download/latest/ffmpeg-master-latest-win64-gpl-shared.zip"
-
     try:
         zip_path = os.path.join(destino_dir, "ffmpeg_temp.zip")
         print("[EXPRESA] Descargando ffmpeg portátil, por favor espera...")
         urllib.request.urlretrieve(url, zip_path)
-
         with zipfile.ZipFile(zip_path, 'r') as z:
-            # Extraer solo ffmpeg.exe
             for nombre in z.namelist():
                 if nombre.endswith("bin/ffmpeg.exe"):
                     data = z.read(nombre)
                     with open(destino_exe, 'wb') as f:
                         f.write(data)
                     break
-
         os.remove(zip_path)
         os.environ["PATH"] = destino_dir + os.pathsep + os.environ.get("PATH", "")
         return True
-
     except Exception as e:
         print(f"[EXPRESA] No se pudo descargar ffmpeg: {e}")
         return False
 
 
 class Transcriptor:
-    """Transcribe audio a texto usando Whisper local."""
-
     def __init__(self):
         self.modelo = None
         self.modelo_nombre = WHISPER_MODELO
         self._ffmpeg_listo = False
 
     def _preparar_ffmpeg(self):
-        """Asegura que ffmpeg esté disponible antes de transcribir."""
         if not self._ffmpeg_listo:
             if sys.platform == "win32":
                 _asegurar_ffmpeg_windows()
             self._ffmpeg_listo = True
 
     def cargar_modelo(self, callback=None):
-        """Carga el modelo Whisper en memoria."""
         self._preparar_ffmpeg()
         if callback:
             callback(f"Cargando modelo '{self.modelo_nombre}'...")
@@ -107,21 +78,72 @@ class Transcriptor:
             callback("Modelo listo.")
 
     def transcribir(self, ruta_audio: str) -> dict:
-        """Transcribe el archivo de audio y retorna texto + segmentos."""
         self._preparar_ffmpeg()
-
         if self.modelo is None:
             self.cargar_modelo()
 
-        # Prompt que fuerza a Whisper a mantener las muletillas y hesitaciones
         prompt_muletillas = "Hola, eh, um, ah, este, o sea, bueno, mhm. Sí, ehhh, mm."
 
-        resultado = self.modelo.transcribe(
-            ruta_audio,
-            language='es',
-            verbose=False,
-            initial_prompt=prompt_muletillas # <-- Parámetro agregado
+        ffmpeg_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "ffmpeg", "bin", "ffmpeg.exe"
         )
+        if not os.path.exists(ffmpeg_path):
+            ffmpeg_path = "ffmpeg"
+
+        print(f"🔍 ffmpeg_path = {ffmpeg_path}")
+        print(f"🔍 ¿Existe ffmpeg? {os.path.exists(ffmpeg_path) if ffmpeg_path != 'ffmpeg' else 'No se verifica (PATH)'}")
+
+        ext = os.path.splitext(ruta_audio)[1].lower()
+        if ext != '.wav':
+            ruta_wav = ruta_audio + "_temp.wav"
+            print("🔄 Convirtiendo a WAV con ffmpeg...")
+            try:
+                cmd = [
+                    ffmpeg_path,
+                    "-i", ruta_audio,
+                    "-acodec", "pcm_s16le",
+                    "-ar", "16000",
+                    "-ac", "1",
+                    ruta_wav,
+                    "-y"
+                ]
+                subprocess.run(cmd, check=True, capture_output=True)
+                print("✅ Conversión completada.")
+                audio, sr = sf.read(ruta_wav)
+                os.remove(ruta_wav)
+            except subprocess.CalledProcessError as e:
+                raise RuntimeError(f"Error al convertir con ffmpeg: {e.stderr.decode()}")
+            except Exception as e:
+                raise RuntimeError(f"Error al leer el WAV convertido: {e}")
+        else:
+            try:
+                audio, sr = sf.read(ruta_audio)
+            except Exception as e:
+                raise RuntimeError(f"Error al leer WAV con soundfile: {e}")
+
+        audio = audio.astype(np.float32)
+        if audio.ndim > 1:
+            audio = audio[:, 0]
+
+        print(f"🔊 Audio: {len(audio)/sr:.2f}s, SR={sr} Hz, amplitud máxima={np.max(np.abs(audio)):.4f}")
+
+        print(f"⏳ Iniciando transcripción con Whisper (modelo: {self.modelo_nombre})...")
+        try:
+            # Llamada simplificada con argumentos compatibles
+            resultado = self.modelo.transcribe(
+                audio,
+                language='es',
+                verbose=True,
+                initial_prompt=prompt_muletillas,
+                fp16=False,
+                task='transcribe',
+                temperature=0.0
+            )
+            print("✅ Transcripción completada.")
+        except Exception as e:
+            print(f"❌ Error en transcripción: {e}")
+            raise
 
         segmentos = []
         for seg in resultado.get("segments", []):
@@ -131,7 +153,9 @@ class Transcriptor:
                 "texto": seg["text"].strip(),
             })
 
+        texto_final = resultado["text"].strip()
+        print(f"📝 Texto transcrito: '{texto_final}'")
         return {
-            "texto": resultado["text"].strip(),
+            "texto": texto_final,
             "segmentos": segmentos,
         }
