@@ -36,4 +36,4 @@ CARPETA_REPORTES = "reportes"
 
 # --- Modelo Whisper ---
 # Opciones: tiny | base | small | medium | large
-WHISPER_MODELO = "base"
+WHISPER_MODELO = "medium"
